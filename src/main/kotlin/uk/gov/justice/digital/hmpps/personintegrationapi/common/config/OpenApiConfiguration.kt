@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.security.Scopes
 import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
 import io.swagger.v3.oas.models.servers.Server
+import org.springdoc.core.customizers.OpenApiCustomizer
 import org.springdoc.core.models.GroupedOpenApi
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.info.BuildProperties
@@ -19,7 +20,7 @@ import org.springframework.context.annotation.Configuration
 @Configuration
 class OpenApiConfiguration(
   buildProperties: BuildProperties,
-  @param:Value("\${hmpps-auth.url}") val oauthUrl: String,
+  @param:Value($$"${hmpps-auth.url}") val oauthUrl: String,
 ) {
   private val version: String = buildProperties.version ?: "unknown"
 
@@ -27,13 +28,10 @@ class OpenApiConfiguration(
   fun customOpenAPI(): OpenAPI = OpenAPI()
     .servers(
       listOf(
-        Server().url("http://localhost:8080").description("Local"),
-        Server().url("https://person-integration-api-dev.hmpps.service.justice.gov.uk")
-          .description("Development"),
-        Server().url("https://person-integration-api-preprod.hmpps.service.justice.gov.uk")
-          .description("Pre-Production"),
-        Server().url("https://person-integration-api.hmpps.service.justice.gov.uk")
-          .description("Production"),
+        Server().url("https://person-integration-api-dev.hmpps.service.justice.gov.uk").description("dev"),
+        Server().url("https://person-integration-api-preprod.hmpps.service.justice.gov.uk").description("preprod"),
+        Server().url("https://person-integration-api.hmpps.service.justice.gov.uk").description("prod"),
+        Server().url("http://localhost:8080").description("local")
       ),
     )
     .info(
@@ -48,19 +46,19 @@ class OpenApiConfiguration(
           .scheme("bearer")
           .bearerFormat("JWT")
           .`in`(SecurityScheme.In.HEADER)
-          .name("Authorization"),
-      )
-        .addSecuritySchemes(
-          "hmpps-auth",
-          SecurityScheme()
-            .flows(getFlows())
-            .type(SecurityScheme.Type.OAUTH2),
-        ),
+          .name("Authorization")
+          .description("An HMPPS Auth access token."),
+      ).addSecuritySchemes(
+        "hmpps-auth",
+        SecurityScheme()
+          .flows(getFlows())
+          .type(SecurityScheme.Type.OAUTH2)
+          .openIdConnectUrl("$oauthUrl/.well-known/openid-configuration"),
+      ),
     )
     .addSecurityItem(SecurityRequirement().addList("bearer-jwt", listOf("read", "write")))
-    .addSecurityItem(SecurityRequirement().addList("hmpps-auth"))
 
-  fun getFlows(): OAuthFlows {
+  private fun getFlows(): OAuthFlows {
     val flows = OAuthFlows()
     val clientCredflow = OAuthFlow()
     clientCredflow.tokenUrl = "$oauthUrl/oauth/token"
@@ -69,6 +67,14 @@ class OpenApiConfiguration(
       .addString("write", "Allows write of data")
     clientCredflow.scopes = scopes
     return flows.clientCredentials(clientCredflow)
+  }
+
+  @Bean
+  fun openAPICustomiser(): OpenApiCustomizer = OpenApiCustomizer { openApi ->
+    openApi.paths
+      ?.values
+      ?.flatMap { it.readOperations() }
+      ?.forEach { it.addSecurityItem(SecurityRequirement().addList("bearer-jwt")) }
   }
 
   @Bean
