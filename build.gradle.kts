@@ -1,6 +1,6 @@
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.5"
-  kotlin("plugin.spring") version "2.4.21"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.2.0"
+  kotlin("plugin.spring") version "2.5.0"
 }
 
 configurations {
@@ -15,8 +15,8 @@ dependencies {
   implementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter:3.1.0")
   implementation("org.springframework.boot:spring-boot-starter-webflux")
   implementation("org.springframework.boot:spring-boot-starter-webclient")
-  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
-  implementation("io.sentry:sentry-spring-boot-4:8.69.0")
+  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
+  implementation("io.sentry:sentry-spring-boot-4:8.69.1")
 
   testImplementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter-test:3.1.0")
   testImplementation("org.springframework.boot:spring-boot-starter-webclient-test")
